@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Señal bitcoin</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#22272b);--ink:light-dark(#111,#f1f3f4);--soft:light-dark(#4a5258,#a9b2b8);--line:light-dark(#c3cbd1,#3a4147);--s50:light-dark(#257de0,#338ced);--s200:light-dark(#f47230,#e76624);--buy:#08713a;--sell:#c81e14;--wait:#111}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+main,header{max-width:1240px;margin:auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+h1,h2,.word,.big{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:24px}h2{font-size:28px;margin-bottom:12px}p{margin:0 0 10px;max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px}
+.seg{display:flex;border:1px solid var(--ink);background:var(--panel)}
+.seg button{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:0 14px;display:grid;place-items:center;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+button:focus-visible,summary:focus-visible,svg:focus-visible{outline:3px solid var(--s50)!important;outline-offset:2px}
+.top{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:2px}
+.sig{background:var(--wait);color:#fff;padding:24px;display:flex;flex-direction:column;justify-content:space-between;gap:28px;min-height:360px}
+.sig.buy{background:var(--buy)}.sig.sell{background:var(--sell)}
+.word{font-size:clamp(44px,7vw,84px)}.big{font-size:34px}.sig p{margin:8px 0 0}
+#reasons{display:grid;gap:2px}
+.r{background:var(--panel);padding:14px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-content:center}
+.r b{font-size:17px}.r small{color:var(--soft);font-size:14px;grid-column:1/-1}.r span{font-weight:600;white-space:nowrap}
+section{background:var(--panel);padding:24px;margin-top:16px}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:12px}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft)}
+.key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+#plot{position:relative}svg{display:block;width:100%;height:380px;touch-action:pan-y}
+svg text{fill:var(--soft);font-size:13px}
+#tip{position:absolute;top:8px;background:var(--ink);color:var(--panel);padding:8px 12px;font-size:14px;pointer-events:none;width:200px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+th{font-size:14px;color:var(--soft);font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.note,#state{color:var(--soft);font-size:14px}#state.bad{color:var(--ink);font-weight:600}
+[hidden]{display:none!important}
+@media(max-width:760px){.top,.two{grid-template-columns:minmax(0,1fr)}.sig{min-height:280px}section{padding:16px}table{font-size:14px}}
+</style></head><body>
+<header><h1>Señal bitcoin</h1>
+<div class="bar">
+<div class="seg" id="have" role="group" aria-label="Tu situación"><button data-v="no">No tengo bitcoin</button><button data-v="yes">Tengo bitcoin</button></div>
+<div class="seg" id="cur" role="group" aria-label="Moneda"><button data-v="EUR">EUR</button><button data-v="USD">USD</button></div>
+</div></header>
+<main>
+<p id="state" role="status">Cargando precios…</p>
+<button id="retry" hidden style="min-height:44px;padding:0 18px;font:inherit">Reintentar</button>
+<div id="app" hidden>
+<div class="top">
+<div class="sig" id="sig"><div><div class="word" id="word"></div><p id="why"></p></div><div><div class="big" id="price"></div><p id="chg"></p></div></div>
+<div id="reasons"></div>
+</div>
+<section><div class="row"><h2 style="margin:0">Precio y tendencia</h2>
+<div class="seg" id="range" role="group" aria-label="Periodo"><button data-v="90">3 meses</button><button data-v="365">1 año</button><button data-v="0">Todo</button></div></div>
+<div class="key"><span><i style="background:var(--ink)"></i>Precio de cierre</span><span><i style="background:var(--s50)"></i>Media de 50 días</span><span><i style="background:var(--s200)"></i>Media de 200 días</span><span>▲ entrada &nbsp; ▼ salida</span><span id="scale"></span></div>
+<div id="plot"><svg id="svg" tabindex="0" role="img" aria-label="Gráfico del precio de bitcoin con sus medias de 50 y 200 días. Usa las flechas para recorrerlo."></svg><div id="tip" hidden></div></div>
+<details><summary>Ver los últimos 30 días en tabla</summary><table><thead><tr><th>Día</th><th>Cierre</th><th>Puntos</th><th>Señal</th></tr></thead><tbody id="days"></tbody></table></details>
+</section>
+<section><h2 id="bth"></h2><p id="btp"></p>
+<div class="two"><table><thead><tr><th></th><th>Seguir la señal</th><th>Comprar y mantener</th></tr></thead><tbody id="bt"></tbody></table>
+<table><thead><tr><th>Año</th><th>Seguir la señal</th><th>Comprar y mantener</th></tr></thead><tbody id="years"></tbody></table></div>
+<p class="note" style="margin-top:14px">Cada operación se hace a la apertura del día siguiente a la señal, con una comisión del 0,25 %. No incluye impuestos. El primer y el último año están incompletos.</p></section>
+<section><h2>Cómo se decide</h2>
+<p>Cuatro indicadores suman o restan un punto con el cierre diario. Con +2 o más la señal es comprar, con −2 o menos es vender, y en medio no se hace nada. El precio en directo no cambia la señal hasta que cierra el día (00:00 UTC).</p>
+<p>Son reglas mecánicas basadas en precios pasados: no conocen las noticias ni tu situación, y fallan a menudo cuando el mercado va de lado. No es asesoramiento financiero. Bitcoin puede perder gran parte de su valor.</p></section>
+</div></main>
+<script>
+"use strict";
+const DAY=864e5,FEE=.0025,WARM=200,$=i=>document.getElementById(i);
+const getj=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error("HTTP "+r.status);return r.json()};
+// Cada fuente devuelve velas diarias {t,o,c} de más antigua a más reciente. tail=true pide solo las últimas.
+const SOURCES=[
+ {name:"Binance",async get(cur,tail){
+  const sym=cur==="EUR"?"BTCEUR":"BTCUSDT",base="https://data-api.binance.vision/api/v3/klines?interval=1d&symbol="+sym;
+  let out=[],end="";
+  for(let n=0;n<6;n++){
+   const a=await getj(base+"&limit="+(tail?3:1000)+end);
+   out=a.map(k=>({t:k[0],o:+k[1],c:+k[4]})).concat(out);
+   if(tail||a.length<1000)break;
+   end="&endTime="+(a[0][0]-1);
+  }return out}},
+ {name:"Kraken",async get(cur){
+  const j=await getj("https://api.kraken.com/0/public/OHLC?interval=1440&pair=XBT"+cur);
+  if(j.error&&j.error.length)throw Error(j.error[0]);
+  const k=Object.keys(j.result).find(k=>k!=="last");
+  return j.result[k].map(k=>({t:k[0]*1000,o:+k[1],c:+k[4]}))}},
+ {name:"Coinbase",async get(cur,tail){
+  let out=[],end=Date.now();
+  for(let n=0;n<(tail?1:4);n++){
+   const start=end-(tail?3:299)*DAY;
+   const a=await getj(`https://api.exchange.coinbase.com/products/BTC-${cur}/candles?granularity=86400&start=${new Date(start).toISOString()}&end=${new Date(end).toISOString()}`);
+   if(!a.length)break;
+   out=a.map(k=>({t:k[0]*1000,o:+k[3],c:+k[4]})).concat(out);end=start-1;
+  }return out}}];
+const tidy=a=>[...new Map(a.filter(k=>k.o>0&&k.c>0).map(k=>[k.t,k])).values()].sort((x,y)=>x.t-y.t);
+
+function sma(c,n){let s=0;return c.map((v,i)=>{s+=v;if(i>=n)s-=c[i-n];return i>=n-1?s/n:null})}
+function ema(c,n){const k=2/(n+1);let e;return c.map((v,i)=>e=i?v*k+e*(1-k):v)}
+function rsi(c,n=14){let g=0,l=0;return c.map((v,i)=>{if(!i)return null;const d=v-c[i-1],u=Math.max(d,0),w=Math.max(-d,0);
+ if(i<=n){g+=u/n;l+=w/n;if(i<n)return null}else{g=(g*(n-1)+u)/n;l=(l*(n-1)+w)/n}return g+l?100*g/(g+l):50})}
+function analyse(k){
+ const c=k.map(x=>x.c),s50=sma(c,50),s200=sma(c,200),r=rsi(c),f=ema(c,12),s=ema(c,26),macd=c.map((_,i)=>f[i]-s[i]),ms=ema(macd,9);
+ return k.map((x,i)=>{
+  if(s200[i]==null)return{...x,s50:s50[i],s200:null,sig:null};
+  const gap=x.c/s200[i]-1,p=[Math.abs(gap)<.02?0:Math.sign(gap),Math.sign(s50[i]-s200[i]),Math.sign(macd[i]-ms[i]),r[i]<30?1:r[i]>70?-1:0],score=p[0]+p[1]+p[2]+p[3];
+  return{...x,s50:s50[i],s200:s200[i],gap,rsi:r[i],p,score,sig:score>=2?"buy":score<=-2?"sell":"wait"}})}
+// La señal del cierre del día i-1 se ejecuta en la apertura del día i.
+function backtest(d){
+ let cash=1,btc=0,peak=1,hpeak=1,dd=0,hdd=0,inDays=0,ops=[],years=[];
+ const hold=(1-FEE)/d[WARM].o;let ys=1,hs=1,eq=1,h=1;
+ for(let i=WARM;i<d.length;i++){
+  const s=d[i-1].sig,o=d[i].o;
+  if(s==="buy"&&!btc){btc=cash*(1-FEE)/o;cash=0;ops.push({i,type:"buy"})}
+  else if(s==="sell"&&btc){cash=btc*o*(1-FEE);btc=0;ops.push({i,type:"sell"})}
+  if(btc)inDays++;
+  eq=cash+btc*d[i].c;h=hold*d[i].c;
+  peak=Math.max(peak,eq);hpeak=Math.max(hpeak,h);dd=Math.min(dd,eq/peak-1);hdd=Math.min(hdd,h/hpeak-1);
+  const y=new Date(d[i].t).getUTCFullYear();
+  if(i===d.length-1||new Date(d[i+1].t).getUTCFullYear()!==y){years.push({y,a:eq/ys-1,b:h/hs-1});ys=eq;hs=h}
+ }
+ return{ret:eq-1,hret:h-1,dd,hdd,ops,years,time:inDays/(d.length-WARM),from:d[WARM].t}}
+
+const store={get(k,d){try{return localStorage.getItem("btc-"+k)||d}catch{return d}},set(k,v){try{localStorage.setItem("btc-"+k,v)}catch{}}};
+const st={cur:store.get("cur","EUR"),have:store.get("have","no"),range:store.get("range","365")};
+let raw=[],days=[],bt=null,src=null,run=0,hover=null;
+const money=v=>v.toLocaleString("es-ES",{style:"currency",currency:st.cur,maximumFractionDigits:0});
+const pct=(v,s=true)=>(s&&v>0?"+":"")+(v*100).toLocaleString("es-ES",{maximumFractionDigits:1,minimumFractionDigits:1}).replace("-","−")+" %";
+const pts=n=>n>0?"+"+n:n<0?"−"+-n:"0";
+const date=(t,o={day:"numeric",month:"short",year:"numeric"})=>new Date(t).toLocaleDateString("es-ES",{timeZone:"UTC",...o});
+const NAME={buy:"Comprar",sell:"Vender",wait:"Esperar"};
+const ACT={buy:{no:["Comprar","La señal es de compra."],yes:["Mantener","La señal es de compra y ya tienes bitcoin."]},sell:{no:["No comprar","La señal es de venta y no tienes nada que vender."],yes:["Vender","La señal es de venta."]},wait:{no:["Esperar","Los indicadores no se ponen de acuerdo."],yes:["Mantener","No hay señal clara para vender."]}};
+function closed(){const today=Math.floor(Date.now()/DAY)*DAY;return raw.filter(k=>k.t<today)}
+function compute(){days=analyse(closed());bt=backtest(days)}
+function status(msg,bad){$("state").textContent=msg;$("state").className=bad?"bad":""}
+async function load(){
+ const id=++run,cur=st.cur;src=null;$("retry").hidden=true;$("app").hidden=true;status("Cargando precios…");
+ for(const s of SOURCES){
+  try{const a=tidy(await s.get(cur));if(id!==run)return;
+   if(a.length<WARM+60)throw Error("historial corto");
+   raw=a;src=s;compute();$("app").hidden=false;render();return}
+  catch(e){console.warn(s.name,e);if(id!==run)return}
+ }
+ status("No se han podido cargar los precios de Binance, Kraken ni Coinbase. Comprueba tu conexión.",true);$("retry").hidden=false}
+async function refresh(){
+ if(!src||document.hidden)return;const id=run;
+ try{const a=await src.get(st.cur,true);if(id!==run)return;const n=days.length;
+  // Tras varios días sin actualizar puede haber huecos: se recarga todo.
+  const m=tidy(raw.concat(a)),last=raw[raw.length-1].t;
+  if(m.some((k,i)=>i&&k.t>last&&k.t-m[i-1].t>DAY))return load();
+  raw=m;if(closed().length!==n){compute();render()}else live()}
+ catch(e){if(id===run)status("Sin conexión con "+src.name+". El precio mostrado puede estar atrasado.",true)}}
+function live(){
+ const p=raw[raw.length-1].c,l=days[days.length-1];$("price").textContent=money(p);
+ $("chg").textContent=pct(p/l.c-1)+" desde el cierre del "+date(l.t,{day:"numeric",month:"long"});
+ const old=Date.now()-l.t>3*DAY;
+ status(old?"Atención: el último cierre disponible es del "+date(l.t)+". La señal está atrasada.":`Datos de ${src.name}${st.cur==="USD"&&src.name==="Binance"?" (en USDT, equivalente al dólar)":""}, actualizados a las ${new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}`,old)}
+const word=p=>p>0?"▲ +1 compra":p<0?"▼ −1 venta":"● 0 neutral";
+function render(){
+ const l=days[days.length-1];let i=days.length-1;while(i&&days[i-1].sig===l.sig)i--;
+ const a=ACT[l.sig][st.have];$("sig").className="sig "+l.sig;$("word").textContent=a[0];
+ $("why").textContent=`${a[1]} Suma ${pts(l.score)} puntos y lleva así desde el ${date(days[i].t,{day:"numeric",month:"long"})}.`;
+ const R=[["Precio frente a su media de 200 días",`Está un ${pct(Math.abs(l.gap),false)} por ${l.gap>=0?"encima":"debajo"} (${money(l.s200)}). Marca la tendencia de fondo.`],
+ ["Media de 50 días frente a la de 200",`${money(l.s50)} frente a ${money(l.s200)}. Confirma si la tendencia dura.`],
+ ["Impulso reciente (MACD)",l.p[2]>0?"Gana fuerza en las últimas semanas.":l.p[2]<0?"Pierde fuerza en las últimas semanas.":"Sin cambios."],
+ ["Exceso de compra o venta (RSI)",`Está en ${Math.round(l.rsi)} de 100. Por debajo de 30 suele estar muy vendido; por encima de 70, muy comprado.`]];
+ $("reasons").innerHTML=R.map((r,j)=>`<div class="r"><b>${r[0]}</b><span>${word(l.p[j])}</span><small>${r[1]}</small></div>`).join("");
+ $("days").innerHTML=days.slice(-30).reverse().map(d=>`<tr><td>${date(d.t)}</td><td>${money(d.c)}</td><td>${pts(d.score)}</td><td>${NAME[d.sig]}</td></tr>`).join("");
+ const win=bt.ret>bt.hret,calm=bt.dd>bt.hdd;
+ $("bth").textContent=win?"En el pasado, seguir la señal rindió más que mantener":"En el pasado, seguir la señal rindió menos que mantener";
+ $("btp").textContent=`Desde el ${date(bt.from)}, la peor caída fue ${calm?"menor":"igual o mayor"} siguiendo la señal. Que funcionara o no antes no garantiza lo que hará ahora.`;
+ $("bt").innerHTML=[["Resultado total",pct(bt.ret),pct(bt.hret)],["Peor caída",pct(bt.dd),pct(bt.hdd)],["Tiempo con bitcoin",pct(bt.time,false),pct(1,false)],["Operaciones",bt.ops.length,1]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+ $("years").innerHTML=bt.years.map(y=>`<tr><td>${y.y}</td><td>${pct(y.a)}</td><td>${pct(y.b)}</td></tr>`).join("");
+ live();draw()}
+let G=null;
+function draw(){
+ const w=$("svg").clientWidth;if(!w||!days.length)return;
+ const n=+st.range||days.length,off=Math.max(0,days.length-n),d=days.slice(off),H=380,L=4,Rr=68,T=20,B=28,log=st.range==="0";
+ const vals=d.flatMap(x=>[x.c,x.s50,x.s200]).filter(v=>v!=null),f=log?Math.log10:v=>v;
+ let lo=f(Math.min(...vals)),hi=f(Math.max(...vals));const pad=(hi-lo)*.06||1;lo-=pad;hi+=pad;
+ const X=i=>L+i*(w-L-Rr)/(d.length-1),Y=v=>T+(hi-f(v))*(H-T-B)/(hi-lo);
+ let tk=[];
+ if(log){for(let e=0;e<8;e++)for(const m of[1,2,5])tk.push(m*10**e);tk=tk.filter(v=>f(v)>lo&&f(v)<hi)}
+ else{const s0=(hi-lo)/5,p=10**Math.floor(Math.log10(s0)),s=[1,2,5,10].find(m=>m*p>=s0)*p;for(let v=Math.ceil(lo/s)*s;v<hi;v+=s)tk.push(v)}
+ const path=k=>{let o="",on=false;d.forEach((x,i)=>{if(x[k]==null){on=false;return}o+=(on?"L":"M")+X(i).toFixed(1)+" "+Y(x[k]).toFixed(1);on=true});return o};
+ const cnt=w<560?3:6,xl=Array.from({length:cnt},(_,j)=>Math.round((j+.5)*(d.length-1)/cnt));
+ $("scale").textContent=log?"Escala logarítmica":"";
+ $("svg").innerHTML=tk.map(v=>`<line x1="${L}" x2="${w-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${w-Rr+8}" y="${Y(v)+4}">${v.toLocaleString("es-ES")}</text>`).join("")
+ +xl.map(i=>`<text x="${X(i)}" y="${H-6}" text-anchor="middle">${date(d[i].t,st.range==="90"?{day:"numeric",month:"short"}:{month:"short",year:"numeric"})}</text>`).join("")
+ +[["s200","--s200"],["s50","--s50"],["c","--ink"]].map(([k,c])=>`<path d="${path(k)}" fill="none" stroke="var(${c})" stroke-width="2" stroke-linejoin="round"/>`).join("")
+ +bt.ops.filter(o=>o.i>=off).map(o=>{const x=X(o.i-off),b=o.type==="buy",y=Y(days[o.i].o)+(b?16:-16),s=b?-7:7;return`<path d="M${x} ${y+s}l7 ${-2*s}h-14z" fill="light-dark(${b?"#08713a":"#c81e14"},${b?"#3fc47c":"#ff7a70"})" stroke="var(--panel)" stroke-width="2" paint-order="stroke"/>`}).join("")
+ +`<g id="cross" visibility="hidden"><line y1="${T}" y2="${H-B}" stroke="var(--soft)"/><circle r="5" fill="var(--ink)" stroke="var(--panel)" stroke-width="2"/></g>`;
+ G={d,X,Y,w,L,Rr};hover=null;$("tip").hidden=true}
+function show(i){
+ if(!G)return;const{d,X,Y,w}=G;i=Math.max(0,Math.min(d.length-1,i));hover=i;const x=d[i],px=X(i),g=$("cross");
+ g.setAttribute("visibility","visible");g.children[0].setAttribute("x1",px);g.children[0].setAttribute("x2",px);g.children[1].setAttribute("cx",px);g.children[1].setAttribute("cy",Y(x.c));
+ const t=$("tip");t.hidden=false;t.style.left=(px>w/2?Math.max(0,px-212):Math.min(px+12,w-200))+"px";
+ t.innerHTML=`<b>${date(x.t)}</b><br>Cierre ${money(x.c)}`+(x.s50?`<br>Media 50: ${money(x.s50)}`:"")+(x.s200?`<br>Media 200: ${money(x.s200)}<br>Señal: ${NAME[x.sig]} (${pts(x.score)})`:"")}
+function hide(){hover=null;$("tip").hidden=true;$("cross")?.setAttribute("visibility","hidden")}
+$("svg").addEventListener("pointermove",e=>{if(G)show(Math.round((e.clientX-$("svg").getBoundingClientRect().left-G.L)/(G.w-G.L-G.Rr)*(G.d.length-1)))});
+$("svg").addEventListener("pointerleave",hide);$("svg").addEventListener("blur",hide);
+$("svg").addEventListener("keydown",e=>{const s={ArrowLeft:-1,ArrowRight:1}[e.key];if(s&&G){e.preventDefault();show((hover??G.d.length-1)+s)}});
+for(const k of["have","cur","range"]){
+ const b=[...$(k).children],mark=()=>b.forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===st[k]));mark();
+ $(k).addEventListener("click",e=>{const v=e.target.dataset.v;if(!v||v===st[k])return;st[k]=v;store.set(k,v);mark();if(k==="cur")load();else if(src)k==="range"?draw():render()})}
+$("retry").addEventListener("click",load);
+const ro=new ResizeObserver(()=>src&&draw());ro.observe($("plot"));
+setInterval(refresh,60000);document.addEventListener("visibilitychange",refresh);
+load();
+</script></body></html>
