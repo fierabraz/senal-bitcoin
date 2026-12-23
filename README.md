@@ -8,3 +8,5 @@ Web de una sola página que compara diez criptomonedas y resume cada día, con c
 - El detalle de cada moneda compara el resultado histórico de seguir la señal con el de comprar y mantener.
 
 Son reglas mecánicas sobre precios pasados. No es asesoramiento financiero.
+
+La sección de analistas es una foto con fecha (`PEOPLE` y `ASOF` en `index.html`) y se actualiza a mano. Cita a CryptoQuant con enlace; su política no permite recopilar sus datos de forma automática.

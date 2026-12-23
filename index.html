@@ -47,9 +47,18 @@ button.c:hover{background:var(--bg)}button.c[aria-pressed=true]{background:var(-
 .c small{color:var(--soft);font-size:14px}.c em{display:none;font-style:normal;color:var(--soft);font-size:14px}
 .tag{display:inline-block;color:#fff;background:var(--wait);padding:3px 10px;font-weight:600;font-size:15px}.tag.buy{background:var(--buy)}.tag.sell{background:var(--sell)}.tag.wait{background:light-dark(#4a5258,#59636a)}
 @media(max-width:760px){.head{display:none}.c{grid-template-columns:minmax(0,1fr) auto;padding:12px 0}.c>:nth-child(2),.c>:nth-child(4),.c>:nth-child(5){text-align:right}.c>:nth-child(3){text-align:left}.c>:nth-child(4),.c>:nth-child(5){grid-column:1/-1;display:flex;justify-content:space-between;font-size:14px}.c em{display:inline}}
-</style></head><body>
+h3{font-size:19px;margin:0;line-height:1.2}a{color:inherit;text-underline-offset:3px}.nav{display:inline-flex;align-items:center;min-height:44px}
+#analistas{scroll-margin-top:12px}
+.a{display:grid;grid-template-columns:1.2fr 1fr 2.6fr;gap:4px 20px;padding:14px 0;border-top:1px solid var(--line)}.a.head{border:0;padding:6px 0}
+.a small{display:block;color:var(--soft);font-size:14px}.a>:nth-child(n+3) a{display:inline-block;padding:8px 16px 4px 0;font-size:15px}
+#video{aspect-ratio:16/9;max-width:760px;background:#111;display:grid;place-items:center}#video iframe{width:100%;height:100%;border:0}
+#play{font:600 16px Inter,system-ui,sans-serif;min-height:48px;padding:0 22px;border:0;background:#fff;color:#111;cursor:pointer}
+@media(max-width:760px){.a{grid-template-columns:minmax(0,1fr) auto}.a.head{display:none}.a>:nth-child(3){grid-column:1/-1}.a>:nth-child(2){text-align:right}}
+</style>
+</head><body>
 <header><h1>Señales cripto</h1>
 <div class="bar">
+<a class="nav" href="#analistas">Qué dicen los analistas</a>
 <div class="seg" id="cur" role="group" aria-label="Moneda"><button data-v="EUR">EUR</button><button data-v="USD">USD</button></div>
 </div></header>
 <main>
@@ -79,7 +88,16 @@ button.c:hover{background:var(--bg)}button.c[aria-pressed=true]{background:var(-
 <section><h2>Cómo se decide</h2>
 <p>Cuatro indicadores suman o restan un punto con el cierre diario. Con +2 o más la señal es comprar, con −2 o menos es vender, y en medio no se hace nada. El precio en directo no cambia la señal hasta que cierra el día (00:00 UTC).</p>
 <p>Son reglas mecánicas basadas en precios pasados: no conocen las noticias ni tu situación, y fallan a menudo cuando el mercado va de lado. No es asesoramiento financiero. Las criptomonedas pueden perder gran parte de su valor, y las más pequeñas aún más que bitcoin.</p></section>
-</div></main>
+</div>
+<section id="analistas"><h2>Cuatro analistas conocidos no se ponen de acuerdo sobre bitcoin</h2>
+<p>Los puntos miden cuánto ha acertado cada uno con bitcoin en el pasado, según CryptoQuant. El punto medio de su escala es 50. No son una probabilidad de ganar.</p>
+<div class="a head" aria-hidden="true"><span>Analista</span><span>Acierto</span><span>Postura el <span class="asof"></span></span></div>
+<div id="people"></div>
+<div class="row" style="margin-top:20px"><h3>Lo último de Benjamin Cowen</h3><a href="https://www.youtube.com/channel/UCRvqjQPSeaWn-uEx-w0XOIg" target="_blank" rel="noopener">Ver el canal en YouTube</a></div>
+<div id="video" tabindex="-1"><button id="play">Cargar sus últimos vídeos</button></div>
+<p class="note" style="margin-top:14px">Los vídeos son siempre los más recientes y están en inglés; puedes activar los subtítulos. La tabla es una foto del <span class="asof"></span>: para la postura de hoy, abre el enlace de cada analista. Es una selección de nombres conocidos, no los cuatro primeros de la clasificación.</p>
+<p class="note"><b>Cuidado con las recomendaciones en redes.</b> Un estudio de unos 36.000 tuits de 180 influencers midió una pérdida media del 18,9 % a los 90 días de recomendar una criptomoneda, y peor entre quienes se presentaban como expertos (<a href="https://www.promarket.org/2023/04/17/crypto-influencers-give-poor-investment-advice-and-the-sec-is-taking-notice/" target="_blank" rel="noopener">ProMarket</a>). Estas opiniones no cambian la señal de la web.</p></section>
+</main>
 <script>
 "use strict";
 const COINS=[["BTC","Bitcoin"],["ETH","Ethereum"],["BNB","BNB"],["XRP","XRP"],["SOL","Solana"],["ADA","Cardano"],["DOGE","Dogecoin"],["LINK","Chainlink"],["LTC","Litecoin"],["AVAX","Avalanche"]].map(([id,name])=>({id,name}));
@@ -245,6 +263,17 @@ function hide(){hover=null;$("tip").hidden=true;$("cross")?.setAttribute("visibi
 $("svg").addEventListener("pointermove",e=>{if(G)show(Math.round((e.clientX-$("svg").getBoundingClientRect().left-G.L)/(G.w-G.L-G.Rr)*(G.d.length-1)))});
 $("svg").addEventListener("pointerleave",hide);$("svg").addEventListener("blur",hide);
 $("svg").addEventListener("keydown",e=>{const s={ArrowLeft:-1,ArrowRight:1}[e.key];if(s&&G){e.preventDefault();show((hover??G.d.length-1)+s)}});
+// Foto manual. Al actualizarla, cambia también la fecha. Fuente: CryptoQuant, cita con enlace (su política no permite recopilar datos de forma automática).
+const ASOF="23 de diciembre de 2026",PEOPLE=[
+ {n:"Alex Krüger",x:"krugermacro",pts:"69,0",rank:7,view:"Neutral",t:"CryptoQuant lo sitúa justo en el medio, 50 % alcista."},
+ {n:"Benjamin Cowen",x:"benjamincowen",pts:"67,9",rank:12,view:"Más bien bajista",t:"El 16 de diciembre dijo que, si bitcoin pierde los 40.000 dólares, ve posible una zona de 30.000 a 40.000, y que nadie sabe dónde está el suelo.",src:["Benzinga","https://www.benzinga.com/crypto/cryptocurrency/26/12/64240462/bitcoin-cycle-looks-intact-but-40000-test-looms-benjamin-cowen-says"]},
+ {n:"Tom Lee",x:"fundstrat",pts:"63,9",rank:47,view:"Alcista",t:"Lo es casi siempre, así que su opinión positiva dice poco sobre el momento."},
+ {n:"Willy Woo",x:"willywoo",pts:"62,2",rank:56,view:"Alcista",t:"Lo es el 90 % de los días, así que su opinión positiva dice poco sobre el momento."}];
+for(const e of document.querySelectorAll(".asof"))e.textContent=ASOF;
+const ext=(t,u)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+$("people").innerHTML=PEOPLE.map(p=>`<div class="a"><b>${p.n}</b><span>${p.pts} puntos<small>n.º ${p.rank} de 146</small></span><div><b>${p.view}</b><br>${p.t}<br>${ext("Postura de hoy (fuente: CryptoQuant)","https://consensus.cryptoquant.com/analyst/"+p.x+"?asset=btc")}${ext("X","https://x.com/"+p.x)}${p.src?ext(p.src[0],p.src[1]):""}</div></div>`).join("");
+// YouTube solo se carga al pulsar. La lista "UU…" son las subidas del canal, de más nueva a más antigua.
+$("play").addEventListener("click",()=>{const f=document.createElement("iframe");f.src="https://www.youtube-nocookie.com/embed/videoseries?list=UURvqjQPSeaWn-uEx-w0XOIg&hl=es&cc_lang_pref=es";f.title="Últimos vídeos de Benjamin Cowen";f.allowFullscreen=true;f.referrerPolicy="strict-origin-when-cross-origin";f.allow="encrypted-media; picture-in-picture; fullscreen";$("video").replaceChildren(f);$("video").focus()});
 const marks={};
 for(const k of["have","cur","range"]){
  const b=[...$(k).children],mark=()=>b.forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===st[k]));marks[k]=mark;mark();
